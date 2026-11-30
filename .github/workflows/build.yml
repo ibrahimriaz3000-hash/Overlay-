@@ -18,10 +18,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-33 build-tools;34.0.0"
+          packages: platforms;android-33 build-tools;34.0.0
 
       - name: Build all overlays
-        run: |
-          BT="$ANDROID_HOME/build-tools/34.0.0"
-          export ANDROID_JAR="$ANDROID_HOME/platforms/android-33/android.jar"
-          export AAPT2="$BT/aapt2" ZIPALIGN="$BT/
+        env:
+          ANDROID_JAR: /usr/local/lib/android/sdk/platforms/android-33/android.jar
+          AAPT2: /usr/local/
