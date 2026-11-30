@@ -20,7 +20,13 @@ jobs:
         with:
           packages: platforms;android-33 build-tools;34.0.0
 
-      - name: Build all overlays
-        env:
-          ANDROID_JAR: /usr/local/lib/android/sdk/platforms/android-33/android.jar
-          AAPT2: /usr/local/
+      - name: Build
+        run: |
+          export PATH=$ANDROID_HOME/build-tools/34.0.0:$PATH
+          export ANDROID_JAR=$ANDROID_HOME/platforms/android-33/android.jar
+          sh build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LockOverlay-APKs
+          path: dist/*.apk
