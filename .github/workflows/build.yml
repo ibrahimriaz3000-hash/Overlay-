@@ -8,8 +8,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -22,9 +20,24 @@ jobs:
 
       - name: Build
         run: |
-          export PATH=$ANDROID_HOME/build-tools/34.0.0:$PATH
-          export ANDROID_JAR=$ANDROID_HOME/platforms/android-33/android.jar
-          sh build.sh
+          BT=$ANDROID_HOME/build-tools/34.0.0
+          JAR=$ANDROID_HOME/platforms/android-33/android.jar
+          keytool -genkey -keystore k.jks -alias t -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname CN=lock
+          mkdir dist
+          for p in systemui:com.android.systemui aod:com.miui.aod plugin:miui.systemui.plugin wallpaper:com.miui.miwallpaper; do
+            n=${p%%:*}
+            t=${p##*:}
+            mkdir -p w/$n/res/values
+            printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.user.lockoverlay.%s" android:versionCode="1" android:versionName="1.0"><overlay android:targetPackage="%s" android:isStatic="true" android:priority="999"/><application android:hasCode="false"/></manifest>' $n $t > w/$n/AndroidManifest.xml
+            x=""
+            if [ $n = systemui ]; then x='<bool name="config_disableLockScreenMagazine">true</bool>'; fi
+            printf '<resources><string name="rro_marker">lockoverlay_%s</string>%s</resources>' $n "$x" > w/$n/res/values/o.xml
+            $BT/aapt2 compile --dir w/$n/res -o w/$n/res.zip
+            $BT/aapt2 link -o w/$n/u.apk -I $JAR --manifest w/$n/AndroidManifest.xml w/$n/res.zip --min-sdk-version 29 --target-sdk-version 33
+            $BT/zipalign -f 4 w/$n/u.apk w/$n/a.apk
+            $BT/apksigner sign --ks k.jks --ks-pass pass:123456 --key-pass pass:123456 --out dist/LockOverlay_$n.apk w/$n/a.apk
+          done
+          ls -l dist
 
       - uses: actions/upload-artifact@v4
         with:
